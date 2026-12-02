@@ -19,7 +19,9 @@ GitHub Pages should use the `frontend/` folder as its publishing source. Local h
 
 ## Features
 
-Local FASTA parsing, SHA-256 hashing, sample loading, SAFE/WARNING results, session reset, responsive layout, a tamper-evident audit log, and a local-only constellation visualization. When the optional backend is unavailable, the dashboard still shows a local SAFE result and verifies the browser audit chain.
+Local FASTA parsing, SHA-256 hashing, sample loading, SAFE/WARNING results, session reset, responsive layout, a tamper-evident audit log, a local-only constellation visualization, and an educational one-base sequence comparison lab. When the optional backend is unavailable, the dashboard still shows a local SAFE result and verifies the browser audit chain.
+
+The sequence comparison lab runs entirely in the browser. It contrasts an educational reference string with a one-base teaching edit, then compares whole-sequence and chunk hashes plus two constellation maps. It demonstrates that hashing reveals data changes, while a raw sequence alone is not a diagnosis or clinical interpretation.
 
 ## How the audit hash chain works
 

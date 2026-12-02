@@ -20,6 +20,7 @@
           <a href="#analysis-dashboard">Audit Log</a>
           <a href="#privacy-architecture">How It Works</a>
           <a href="#signal-lab">Constellation Lab</a>
+          <a href="#sequence-comparison">Sequence Lab</a>
         </div>
         <span class="nav-pill"><span class="pulse"></span> Local-first protection</span>
       </nav>
@@ -101,9 +102,47 @@
             <div id="constellation-detail" class="constellation-detail" aria-live="polite">No readable DNA is used here.</div>
           </div>
         </section>
+
+        <section id="sequence-comparison" class="comparison-lab" aria-labelledby="comparison-title">
+          <div class="comparison-heading">
+            <p class="eyebrow"><span class="eyebrow-line"></span> Learn the limitation</p>
+            <h2 id="comparison-title">Why one sequence <em>isn't a diagnosis</em></h2>
+            <p>Change one base in an educational sample and watch the local hash and constellation change. A sequence string is evidence to interpret—not a diagnosis by itself.</p>
+          </div>
+          <div class="comparison-controls card">
+            <label>Educational sample
+              <select id="comparison-sample">
+                <option value="hormone">Hormone signaling example</option>
+                <option value="repair">DNA repair example</option>
+              </select>
+            </label>
+            <label>Base position <span id="comparison-position-value">8</span>
+              <input id="comparison-position" type="range" min="1" max="32" value="8" />
+            </label>
+            <button id="compare-sequence" type="button"><span>Compare one-base change</span><span>→</span></button>
+            <span id="comparison-status" class="chain-status">Choose a sample to begin.</span>
+          </div>
+          <div class="comparison-results" hidden>
+            <div class="comparison-sequence card">
+              <div class="comparison-labels"><span>REFERENCE</span><span id="comparison-change">One base changed</span></div>
+              <code id="reference-sequence"></code>
+              <code id="mutated-sequence"></code>
+              <p class="comparison-note">The highlighted base is a teaching change only. It is not a real variant interpretation.</p>
+            </div>
+            <div class="comparison-metrics">
+              <article class="card"><span>LOCAL SHA-256</span><strong id="reference-hash">—</strong><strong id="mutated-hash">—</strong></article>
+              <article class="card"><span>CHUNK EFFECT</span><strong id="changed-chunks">—</strong><p>With HelixHash's small chunks, a one-base edit changes the chunk containing it.</p></article>
+            </div>
+            <div class="comparison-maps">
+              <div><div class="map-label">REFERENCE CONSTELLATION</div><div id="reference-map" class="mini-constellation"></div></div>
+              <div><div class="map-label">MUTATED CONSTELLATION</div><div id="mutated-map" class="mini-constellation"></div></div>
+            </div>
+            <p class="comparison-footer">Real health interpretation depends on the exact variant, biological context, environment, family history, validated testing, and clinical expertise. This demo illustrates data integrity and information loss—not medical risk.</p>
+          </div>
+        </section>
       </main>
       <footer><span>HELIXHASH / PROTOTYPE</span><span>Built for responsible data handling</span></footer>
     </div>
-    <script src="app.js?v=15" defer></script>
+    <script src="app.js?v=16" defer></script>
   </body>
 </html>

@@ -29,6 +29,20 @@ const constellationCount = document.querySelector("#constellation-count");
 const constellationStatus = document.querySelector("#constellation-status");
 const constellationDetail = document.querySelector("#constellation-detail");
 const constellationChainBadge = document.querySelector("#constellation-chain-badge");
+const comparisonSample = document.querySelector("#comparison-sample");
+const comparisonPosition = document.querySelector("#comparison-position");
+const comparisonPositionValue = document.querySelector("#comparison-position-value");
+const compareSequenceButton = document.querySelector("#compare-sequence");
+const comparisonStatus = document.querySelector("#comparison-status");
+const comparisonResults = document.querySelector(".comparison-results");
+const referenceSequence = document.querySelector("#reference-sequence");
+const mutatedSequence = document.querySelector("#mutated-sequence");
+const comparisonChange = document.querySelector("#comparison-change");
+const referenceHash = document.querySelector("#reference-hash");
+const mutatedHash = document.querySelector("#mutated-hash");
+const changedChunks = document.querySelector("#changed-chunks");
+const referenceMap = document.querySelector("#reference-map");
+const mutatedMap = document.querySelector("#mutated-map");
 const STORAGE_KEY = "helixhash:last-result";
 const LOCAL_AUDIT_KEY = "helixhash:local-audit-chain";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
@@ -39,6 +53,10 @@ const API_ENDPOINTS = LOCAL_HOSTS.has(window.location.hostname)
     ]
   : [];
 const SAMPLE_FASTA = ">sample-sequence\nACGTACGTACGTACGTACGTACGTACGT\n>sample-sequence-2\nTACGATCGGCTAACGTATCGATGCCTA\n>sample-sequence-3\nGGCATATGCCGTAACCTTAGGCTAACG\n>sample-sequence-4\nCCGTAGGATACCTGGAATCGTACGGTTA\n";
+const COMPARISON_SAMPLES = {
+  hormone: "ACGTTGCAACCTGATCGTACCGTAGGCTAACCGGTT",
+  repair: "TGCACGATGCTAACCGGATTCGCAATGGCCTTAGCTA",
+};
 
 let selectedFile = null;
 let hasAnalysis = false;
@@ -137,6 +155,12 @@ hashButton.addEventListener("click", () => {
 });
 checkLogButton.addEventListener("click", checkAuditLog);
 breakLogButton.addEventListener("click", breakAuditLogDemo);
+comparisonSample.addEventListener("change", updateComparisonPosition);
+comparisonPosition.addEventListener("input", () => {
+  comparisonPositionValue.textContent = comparisonPosition.value;
+});
+compareSequenceButton.addEventListener("click", compareEducationalSequence);
+updateComparisonPosition();
 
 function openAnalysisDashboard() {
   document.body.classList.add("dashboard-open");
@@ -475,6 +499,70 @@ function renderConstellation(hashes) {
   constellationCount.textContent = `${points.length} POINT${points.length === 1 ? "" : "S"}`;
   constellationStatus.textContent = "Generated locally from anonymous codes.";
   constellationDetail.textContent = "Select a point to inspect its anonymous prefix.";
+}
+
+function updateComparisonPosition() {
+  const sequence = COMPARISON_SAMPLES[comparisonSample.value];
+  comparisonPosition.max = sequence.length;
+  if (Number(comparisonPosition.value) > sequence.length) comparisonPosition.value = sequence.length;
+  comparisonPositionValue.textContent = comparisonPosition.value;
+}
+
+async function compareEducationalSequence() {
+  compareSequenceButton.disabled = true;
+  comparisonStatus.textContent = "Hashing both sequences locally…";
+  comparisonStatus.className = "chain-status pending";
+  const reference = COMPARISON_SAMPLES[comparisonSample.value];
+  const position = Number(comparisonPosition.value);
+  const originalBase = reference[position - 1];
+  const replacement = originalBase === "A" ? "C" : "A";
+  const mutated = `${reference.slice(0, position - 1)}${replacement}${reference.slice(position)}`;
+  try {
+    const [referenceFingerprint, mutatedFingerprint] = await Promise.all([
+      hashChunk(reference),
+      hashChunk(mutated),
+    ]);
+    const [referenceChunks, mutatedChunks] = await Promise.all([
+      Promise.all(splitIntoChunks(reference, CHUNK_SIZE).map(hashChunk)),
+      Promise.all(splitIntoChunks(mutated, CHUNK_SIZE).map(hashChunk)),
+    ]);
+    const changedCount = referenceChunks.reduce((count, hash, index) => count + (hash !== mutatedChunks[index] ? 1 : 0), 0);
+    referenceSequence.innerHTML = markComparisonBase(reference, position);
+    mutatedSequence.innerHTML = markComparisonBase(mutated, position);
+    comparisonChange.textContent = `Position ${position}: ${originalBase} → ${replacement}`;
+    referenceHash.textContent = `REF  ${referenceFingerprint.slice(0, 18)}…`;
+    mutatedHash.textContent = `EDIT ${mutatedFingerprint.slice(0, 18)}…`;
+    changedChunks.textContent = `${changedCount} of ${referenceChunks.length} chunk${referenceChunks.length === 1 ? "" : "s"} changed`;
+    renderMiniConstellation(referenceMap, referenceChunks, "reference");
+    renderMiniConstellation(mutatedMap, mutatedChunks, "mutated");
+    comparisonResults.removeAttribute("hidden");
+    comparisonStatus.textContent = "Compared locally · no sequence was sent.";
+    comparisonStatus.className = "chain-status valid";
+  } finally {
+    compareSequenceButton.disabled = false;
+  }
+}
+
+function markComparisonBase(sequence, position) {
+  const before = document.createTextNode(sequence.slice(0, position - 1));
+  const changed = document.createElement("mark");
+  changed.textContent = sequence[position - 1];
+  const after = document.createTextNode(sequence.slice(position));
+  const wrapper = document.createElement("span");
+  wrapper.append(before, changed, after);
+  return wrapper.outerHTML;
+}
+
+function renderMiniConstellation(container, hashes, kind) {
+  container.replaceChildren();
+  hashes.forEach((hash, index) => {
+    const point = document.createElement("span");
+    point.className = `mini-point ${kind}`;
+    point.style.left = `${10 + (parseInt(hash.slice(0, 4), 16) / 65535) * 80}%`;
+    point.style.top = `${10 + (parseInt(hash.slice(8, 12), 16) / 65535) * 80}%`;
+    point.title = `Chunk ${index + 1}: ${hash.slice(0, 12)}…`;
+    container.append(point);
+  });
 }
 
 function saveResult(result) {
